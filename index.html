@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TUSS Search Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #020617;
+      --surface: #0f172a;
+      --card: #0d1b2e;
+      --border: #1e293b;
+      --accent: #3b82f6;
+      --accent-glow: rgba(59,130,246,0.18);
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --code: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    html, body { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; margin: 0; min-height: 100vh; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--surface); }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Grid bg */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .font-display { font-family: 'Syne', sans-serif; }
+
+    /* Glow effects */
+    .glow-blue { box-shadow: 0 0 0 1px var(--border), 0 0 24px var(--accent-glow); }
+    .glow-blue:focus-within { box-shadow: 0 0 0 2px var(--accent), 0 0 32px var(--accent-glow); }
+
+    /* Animated gradient border for search */
+    .search-wrap {
+      position: relative; border-radius: 14px; padding: 2px;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #1e293b 100%);
+      transition: background 0.4s;
+    }
+    .search-wrap:focus-within {
+      background: linear-gradient(135deg, #3b82f6 0%, #0ea5e9 50%, #6366f1 100%);
+    }
+    .search-inner {
+      background: var(--surface);
+      border-radius: 12px;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 16px;
+    }
+
+    /* Autocomplete */
+    #autocomplete-dropdown {
+      position: absolute; left: 0; right: 0; top: calc(100% + 8px);
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; z-index: 1000; overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+    .ac-item { padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #0f172a; transition: background 0.15s; }
+    .ac-item:last-child { border-bottom: none; }
+    .ac-item:hover, .ac-item.active { background: rgba(59,130,246,0.12); }
+    .ac-code { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--code); font-weight: 700; letter-spacing: 0.5px; }
+    .ac-name { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Cards */
+    .result-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px 20px;
+      transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+      position: relative; overflow: hidden;
+    }
+    .result-card::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+      background: var(--accent); opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .result-card:hover { border-color: #334155; box-shadow: 0 4px 24px rgba(0,0,0,0.3); transform: translateY(-1px); }
+    .result-card:hover::before { opacity: 1; }
+
+    /* Dashboard stat */
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 18px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-family: 'JetBrains Mono', monospace; }
+    .stat-value { font-size: 22px; font-weight: 800; color: var(--text); }
+
+    /* Buttons */
+    .btn-primary {
+      background: var(--accent); color: #fff; border: none;
+      border-radius: 8px; padding: 10px 22px; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+      font-family: 'Syne', sans-serif;
+    }
+    .btn-primary:hover { background: #2563eb; box-shadow: 0 0 20px rgba(59,130,246,0.3); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-ghost {
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 18px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; font-family: 'Syne', sans-serif;
+    }
+    .btn-ghost:hover { border-color: #475569; color: var(--text); }
+
+    .btn-icon {
+      background: transparent; border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; color: var(--muted);
+      font-family: 'Syne', sans-serif;
+    }
+    .btn-icon:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+    .btn-icon.fav-active { border-color: #f59e0b; color: #f59e0b; background: rgba(245,158,11,0.1); }
+
+    /* Sidebar */
+    .sidebar { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .sidebar-header { background: var(--surface); padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .sidebar-item { padding: 10px 14px; border-bottom: 1px solid #0a1628; cursor: pointer; font-size: 12px; transition: background 0.15s; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sidebar-item:hover { background: rgba(59,130,246,0.08); }
+    .sidebar-item:last-child { border-bottom: none; }
+    .sidebar-empty { padding: 20px; text-align: center; font-size: 12px; color: var(--muted); }
+
+    /* Modal */
+    #modal-overlay {
+      position: fixed; inset: 0; z-index: 9000;
+      background: rgba(2,6,23,0.85); backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-box {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; width: 100%; max-width: 500px;
+      box-shadow: 0 40px 100px rgba(0,0,0,0.6);
+      animation: modalIn 0.2s ease;
+    }
+    @keyframes modalIn { from { opacity:0; transform: scale(0.94) translateY(10px); } to { opacity:1; transform: scale(1) translateY(0); } }
+
+    /* Toast */
+    #toast-container { position: fixed; top: 20px; right: 20px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+    .toast {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 18px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+      display: flex; align-items: center; gap: 10px;
+      animation: toastIn 0.25s ease; pointer-events: all;
+      max-width: 300px;
+    }
+    @keyframes toastIn { from { opacity:0; transform: translateX(30px); } to { opacity:1; transform: translateX(0); } }
+    @keyframes toastOut { from { opacity:1; transform: translateX(0); } to { opacity:0; transform: translateX(30px); } }
+    .toast.out { animation: toastOut 0.25s ease forwards; }
+    .toast-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    /* Skeleton */
+    .skeleton { background: linear-gradient(90deg, #0f172a 25%, #1e293b 50%, #0f172a 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 6px; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* AI card */
+    .ai-card { background: linear-gradient(135deg, #0d1b2e 0%, #0f172a 100%); border: 1px solid #1e3a5f; border-radius: 12px; }
+    .ai-response { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 14px; font-size: 13px; line-height: 1.7; color: #94a3b8; min-height: 80px; white-space: pre-wrap; }
+
+    /* Status badge */
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .status-ready { background: #10b981; box-shadow: 0 0 6px rgba(16,185,129,0.5); }
+    .status-searching { background: #f59e0b; box-shadow: 0 0 6px rgba(245,158,11,0.5); animation: pulse 1s infinite; }
+    .status-error { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,0.5); }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+    /* Utility fallback */
+    .hidden { display: none !important; }
+    .rounded-12 { border-radius: 12px; }
+
+    /* Search input */
+    #search-input {
+      background: transparent; border: none; outline: none;
+      font-size: 16px; color: var(--text); width: 100%; padding: 16px 0;
+      font-family: 'Syne', sans-serif;
+    }
+    #search-input::placeholder { color: #334155; }
+
+    /* Pagination */
+    .page-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.15s; font-family: 'Syne', sans-serif; }
+    .page-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* AI loading dots */
+    .ai-dots span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin: 0 2px; animation: bounce 1.2s infinite; }
+    .ai-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .ai-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-8px); } }
+
+    textarea { resize: vertical; }
+  </style>
+</head>
+<body class="relative z-10">
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<!-- Modal -->
+<div id="modal-overlay" class="hidden">
+  <div class="modal-box">
+    <div class="flex items-center justify-between p-6 border-b border-slate-800">
+      <h2 class="text-lg font-bold font-display">Detalhes do Procedimento</h2>
+      <button onclick="closeModal()" class="text-slate-500 hover:text-white text-xl font-bold leading-none transition-colors">×</button>
+    </div>
+    <div id="modal-body" class="p-6"></div>
+  </div>
+</div>
+
+<!-- Header -->
+<header class="relative z-10 border-b border-slate-800/60 bg-slate-950/80 backdrop-blur-sm">
+  <div class="max-w-7xl mx-auto px-4 py-4 flex items-center gap-4">
+    <div>
+      <div class="text-xl font-black font-display text-white flex items-center gap-2">
+        <span class="text-blue-400">🔎</span> TUSS Search Pro
+      </div>
+      <div class="text-xs font-mono text-slate-500 mt-0.5">Google dos Procedimentos Médicos</div>
+    </div>
+    <div class="ml-auto flex items-center gap-3">
+      <a
+        href="https://github.com/comedor-de-massinha/TUSS"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700 transition"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-5 w-5 fill-current">
+          <path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.43 9.8 8.2 11.4.6.1.82-.26.82-.58 0-.29-.01-1.04-.02-2.04-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.3 3.49 1 .11-.78.42-1.3.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23A11.5 11.5 0 0112 6.8c1.02.01 2.05.14 3 .4 2.29-1.55 3.3-1.23 3.3-1.23.65 1.65.24 2.87.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.6-2.81 5.62-5.48 5.92.42.36.82 1.1.82 2.22v3.29c0 .32.22.7.82.58A12 12 0 0012 0z"/>
+        </svg>
+        GitHub
+      </a>
+      <span id="status-badge" class="flex items-center gap-2 text-xs font-mono text-slate-400">
+        <span class="status-dot status-ready"></span>
+        <span id="status-text">Pronto</span>
+      </span>
+    </div>
+  </div>
+</header>
+
+<div class="max-w-7xl mx-auto px-4 py-6 relative z-10">
+
+  <!-- Dashboard stats -->
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+    <div class="stat-card">
+      <span class="stat-label">Total Resultados</span>
+      <span class="stat-value" id="stat-total">—</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Favoritos</span>
+      <span class="stat-value" id="stat-favs">0</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Histórico</span>
+      <span class="stat-value" id="stat-history">0</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Status API</span>
+      <span class="stat-value text-emerald-400 text-base" id="stat-api">Online</span>
+    </div>
+  </div>
+
+  <!-- Search area -->
+  <div class="mb-6">
+    <div class="search-wrap max-w-3xl mx-auto">
+      <div class="search-inner" style="position:relative">
+        <span class="text-slate-500 flex-shrink-0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        </span>
+        <input id="search-input" type="text" placeholder="Digite código ou nome do procedimento... Ex: 10101010 - Consulta médica" autocomplete="off" />
+        <div id="autocomplete-dropdown" class="hidden"></div>
+      </div>
+    </div>
+    <div class="flex justify-center gap-3 mt-4">
+      <button class="btn-primary" onclick="pesquisar()">Pesquisar</button>
+      <button class="btn-ghost" onclick="limpar()">Limpar</button>
+    </div>
+  </div>
+
+  <!-- Main layout: sidebar left + results + sidebar right -->
+  <div class="grid grid-cols-1 lg:grid-cols-[220px_1fr_220px] gap-5">
+
+    <!-- Sidebar: Favoritos -->
+    <div class="sidebar self-start">
+      <div class="sidebar-header">
+        <span>⭐</span>
+        <span>Favoritos</span>
+        <span id="fav-count" class="ml-auto font-mono text-blue-400 text-xs">0</span>
+      </div>
+      <div id="favorites-list"><div class="sidebar-empty">Nenhum favorito</div></div>
+    </div>
+
+    <!-- Center: results -->
+    <div>
+      <!-- Results -->
+      <div id="results-container"></div>
+
+      <!-- Pagination -->
+      <div id="pagination" class="hidden flex items-center justify-center gap-4 mt-6">
+        <button class="page-btn" id="btn-prev" onclick="changePage(-1)" disabled>← Anterior</button>
+        <span id="page-info" class="text-sm font-mono text-slate-400"></span>
+        <button class="page-btn" id="btn-next" onclick="changePage(1)">Próxima →</button>
+      </div>
+
+      <!-- AI Card -->
+      <div class="ai-card mt-6 p-5">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="text-blue-400">🤖</span>
+          <span class="font-bold text-sm">Recomendação da IA</span>
+          <span class="ml-auto text-xs font-mono text-slate-600">llama-3.1-8b-instant</span>
+        </div>
+        <textarea id="ai-question" rows="3"
+          class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-slate-300 placeholder-slate-600 outline-none focus:border-blue-500 transition-colors font-mono resize-y"
+          placeholder="Pergunte algo sobre o procedimento TUSS..."></textarea>
+        <div class="flex justify-end mt-3">
+          <button class="btn-primary text-sm" onclick="askAI()" id="btn-ai">Gerar</button>
+        </div>
+        <div id="ai-response" class="ai-response mt-4 hidden"></div>
+      </div>
+
+      <!-- Groq API Key config -->
+      <div class="mt-5 bg-slate-900 border border-slate-800 rounded-12 rounded-xl p-5">
+        <div class="text-xs font-mono text-slate-500 uppercase tracking-widest mb-3">⚙️ Configuração da IA</div>
+        <div class="flex flex-col gap-3">
+          <div>
+            <label class="text-xs text-slate-500 mb-1 block font-mono">API Key Groq</label>
+            <input id="groq-api-key" type="password" placeholder="gsk_..."
+              class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:border-blue-500 transition-colors font-mono" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-500 mb-1 block font-mono">Modelo</label>
+            <input type="text" value="llama-3.1-8b-instant" readonly
+              class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-600 cursor-not-allowed font-mono" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar: Histórico -->
+    <div class="sidebar self-start">
+      <div class="sidebar-header">
+        <span>🕒</span>
+        <span>Histórico</span>
+        <span id="hist-count" class="ml-auto font-mono text-blue-400 text-xs">0</span>
+      </div>
+      <div id="history-list"><div class="sidebar-empty">Sem buscas ainda</div></div>
+    </div>
+
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
